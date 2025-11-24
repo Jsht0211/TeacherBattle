@@ -7,6 +7,9 @@ update log:
 23-11-2025: 413 lines
 Joe made the basic game
 
+24-11-2025: 432 lines
+Joe made the bot smarter
+
 '''
 
 import time
@@ -72,15 +75,21 @@ def scan(cls, msg="", start=None, end=None, out_of_range_msg="Data out of range"
         except:
             error("Invalid data type")
 
+#dict functions
 def getByIdx(dic, idx): #get dict item by index
     return list(dic.items())[idx]
+
+def find_if(dic, func): #get dict item by condition
+    for i in dic.items():
+        if func(i): return i
+    return None
 
 
 
 #Teacher class
 class Teacher:
     #initialization
-    def __init__(self, name, max_health, skills): #For skills, negative = attacking damage, positive = healing (example at the fucntion 'newTeacher()' below)
+    def __init__(self, name, max_health: float, skills): #For skills, negative = attacking damage, positive = healing (example at the fucntion 'newTeacher()' below)
         self.name = name
         self.max_health = max_health
         self.health = max_health
@@ -287,8 +296,19 @@ Your choice(Enter nothing to quit): '''
         if opp == 1:
             sk2 = scan(int, "Choose the skill you want to use: ", 1, len(t2.skills)) - 1
             t2.useSkill(getByIdx(t2.skills, sk2)[0])
-        else:
-            t2.useSkill(random.choice(list(t2.skills)))
+        else: #bot
+            sk2 = find_if(t2.skills, lambda x: -x[1] >= t1.health)
+            if sk2: #if the skill can kill the plax[1]er in one round, use that skill
+                t2.useSkill(sk2[0])
+            else:
+                sk2 = find_if(t2.skills, lambda x: x[1] > 0)
+                if t2.health == t2.max_health:
+                    sk2 = find_if(t2.skills, lambda x: x[1] < 0)
+                    t2.useSkill(sk2[0])
+                elif (t2.health < (t2.max_health / 2) or find_if(t1.skills, lambda x: -x[1] >= t2.health)) and sk2: #if health < 50% or the plax[1]er has a skill that can kill the bot in one round, heal the bot
+                    t2.useSkill(sk2[0])
+                else: #else, randomly use a skill
+                    t2.useSkill(random.choice(list(t2.skills)))
         t1.validate()
         t2.validate()
         wait()
